@@ -1,0 +1,7 @@
+# Sorry, no scraping.
+# This website does not authorize automated scraping.
+# Do not copy, reproduce, index, or redistribute its contents.
+
+
+User-agent: *
+Disallow: /
