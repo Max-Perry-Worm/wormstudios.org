@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T3 Proxy</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #111827;
+    color: white;
+}
+header {
+    padding: 15px;
+    background: #1f2937;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+h2 { margin: 0; font-size: 20px; }
+nav {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    background: #273449;
+}
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #475569;
+    border-radius: 7px;
+    background: #111827;
+    color: white;
+}
+button {
+    padding: 11px 16px;
+    background: #6366f1;
+    border: 0;
+    border-radius: 7px;
+    color: white;
+    cursor: pointer;
+}
+button:hover { background: #4f46e5; }
+#status {
+    padding: 9px 14px;
+    color: #a5b4fc;
+    font-size: 13px;
+}
+iframe {
+    width: 100%;
+    height: calc(100vh - 145px);
+    border: none;
+    background: white;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h2>Tung Tung Proxy</h2>
+</header>
+
+<nav>
+    <input id="address"
+        placeholder="Enter website URL..."
+        value="https://wormstudios.org">
+    <button onclick="loadSite()">Go</button>
+    <button onclick="reloadSite()">↻</button>
+</nav>
+
+<div id="status">Ready</div>
+
+<iframe id="browser" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe>
+
+<script>
+const API_KEY = "BAK0NROLI24VXYOOCU61A4LI0A9NBA6GDMY5JURJ8QZ1KF9UJZKYLOBLI48GDXGYXBKFUO73IWVMJX4R";
+
+let currentURL = "";
+
+async function loadSite() {
+    let url = document.getElementById("address").value.trim();
+
+    if (!url) return;
+
+    if (!/^https?:\/\//i.test(url)) {
+        url = "https://" + url;
+    }
+
+    try {
+        new URL(url);
+    } catch {
+        document.getElementById("status").textContent =
+            "Invalid URL";
+        return;
+    }
+
+    currentURL = url;
+
+    document.getElementById("status").textContent =
+        "Loading " + url + "...";
+
+    try {
+        const endpoint =
+            "https://app.scrapingbee.com/api/v1/" +
+            "?url=" + encodeURIComponent(url) +
+            "&render_js=true";
+
+        const response = await fetch(endpoint, {
+            headers: {
+                "Authorization": "Bearer " + API_KEY
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                "ScrapingBee error: " + response.status +
+                " - " + await response.text()
+            );
+        }
+
+        const html = await response.text();
+
+        document.getElementById("browser").srcdoc = html;
+
+        document.getElementById("status").textContent =
+            "Loaded: " + url;
+
+    } catch (error) {
+        document.getElementById("status").textContent =
+            error.message;
+    }
+}
+
+function reloadSite() {
+    if (currentURL) {
+        loadSite();
+    }
+}
+
+document.getElementById("address")
+    .addEventListener("keydown", e => {
+        if (e.key === "Enter") loadSite();
+    });
+</script>
+
+</body>
+</html>
