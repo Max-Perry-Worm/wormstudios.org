@@ -1,0 +1,655 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker Chip Tracker</title>
+<style>
+:root {
+  --bg:#101713;
+  --panel:#19251e;
+  --panel2:#223128;
+  --green:#40c879;
+  --gold:#e8c36b;
+  --muted:#9aa99e;
+  --red:#e45c5c;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:#f1f5f1;
+  font-family:Arial,sans-serif;
+}
+header {
+  padding:22px;
+  text-align:center;
+  background:#17251c;
+  border-bottom:1px solid #304336;
+}
+header h1 {margin:0;font-size:26px;letter-spacing:3px}
+header p {color:var(--muted);margin:8px 0 0}
+main {max-width:1100px;margin:auto;padding:18px}
+.panel {
+  background:var(--panel);
+  border:1px solid #304336;
+  border-radius:13px;
+  padding:18px;
+  margin-bottom:18px;
+}
+h2 {font-size:17px;margin:0 0 15px;color:var(--gold)}
+h3 {margin:0 0 10px;font-size:15px}
+input,select,button {
+  font:inherit;
+  border-radius:7px;
+  padding:11px;
+}
+input,select {
+  background:#101a14;
+  color:white;
+  border:1px solid #405347;
+  width:100%;
+  min-width:0;
+}
+button {
+  border:0;
+  cursor:pointer;
+  font-weight:bold;
+  background:var(--green);
+  color:#102016;
+}
+button:hover {filter:brightness(1.1)}
+button:disabled {opacity:.4;cursor:not-allowed}
+button.secondary {background:#35483b;color:white}
+button.danger {background:#9d3838;color:white}
+button.gold {background:var(--gold);color:#33270c}
+button.small {padding:7px 10px;font-size:12px}
+.row {display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.row > * {flex:1}
+.muted {color:var(--muted);font-size:13px}
+.setup-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.player-input {
+  display:grid;
+  grid-template-columns:1.5fr 1fr auto;
+  gap:8px;
+  margin:9px 0;
+}
+.hidden {display:none!important}
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+.stat {
+  background:var(--panel2);
+  border-radius:10px;
+  text-align:center;
+  padding:16px 8px;
+}
+.stat strong {
+  display:block;
+  font-size:25px;
+  color:var(--green);
+  margin-top:7px;
+}
+.stat span {font-size:12px;color:var(--muted)}
+.pot {
+  text-align:center;
+  padding:25px;
+  background:linear-gradient(135deg,#183b27,#17291e);
+  border:1px solid #3c7650;
+  border-radius:12px;
+  margin:15px 0;
+}
+.pot strong {font-size:38px;color:var(--gold);display:block}
+.pot span {font-size:12px;letter-spacing:3px;color:#b9cbbd}
+.players {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:12px;
+}
+.player {
+  background:var(--panel2);
+  padding:15px;
+  border-radius:11px;
+  border:1px solid #3a4b40;
+}
+.player.folded {opacity:.45}
+.player h3 {font-size:17px}
+.player .balance {font-size:25px;color:var(--green);font-weight:bold}
+.player .details {font-size:12px;color:var(--muted);margin:8px 0}
+.player.active {border:2px solid var(--gold)}
+.player button {margin-top:9px}
+.round-label {color:var(--gold);font-weight:bold}
+.action-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.action-grid button {width:100%}
+.action-grid input {grid-column:1/-1}
+.history {
+  max-height:220px;
+  overflow-y:auto;
+  font-size:13px;
+}
+.history div {
+  padding:9px 0;
+  border-bottom:1px solid #304336;
+  color:#c3d0c6;
+}
+.leader {
+  display:flex;
+  justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px solid #304336;
+}
+footer {text-align:center;padding:20px;color:var(--muted);font-size:12px}
+@media(max-width:550px) {
+  .setup-grid {grid-template-columns:1fr}
+  .stats {grid-template-columns:1fr 1fr}
+  header h1 {font-size:21px}
+  main {padding:10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>♠ POKER ♥</h1>
+  <p>Chip & betting tracker</p>
+</header>
+
+<main>
+
+<!-- SETUP -->
+<section class="panel" id="setup">
+  <h2>GAME SETUP</h2>
+
+  <div class="setup-grid">
+    <div>
+      <label class="muted">Poker variant</label>
+      <select id="game">
+        <option value="Texas Hold'em">Texas Hold'em</option>
+        <option value="5-Card Draw">5-Card Draw</option>
+      </select>
+    </div>
+    <div>
+      <label class="muted">Small blind (optional)</label>
+      <input id="smallBlind" type="number" min="0" value="5">
+    </div>
+    <div>
+      <label class="muted">Big blind (optional)</label>
+      <input id="bigBlind" type="number" min="0" value="10">
+    </div>
+  </div>
+
+  <div style="margin-top:22px">
+    <h3>Players & starting chips</h3>
+    <div class="muted">Enter each player's name and their individual buy-in.</div>
+    <div id="setupPlayers"></div>
+    <button class="secondary small" onclick="addSetupPlayer()">+ Add player</button>
+  </div>
+
+  <button style="width:100%;margin-top:20px" onclick="startGame()">START GAME →</button>
+</section>
+
+<!-- GAME -->
+<div id="gameArea" class="hidden">
+
+  <section class="panel">
+    <div class="row">
+      <div>
+        <h2 id="gameTitle">TEXAS HOLD'EM</h2>
+        <span class="muted">Current betting round</span>
+        <div class="round-label" id="roundName">Pre-Flop</div>
+      </div>
+      <button class="secondary small" onclick="newGame()">New game</button>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <span>PLAYERS</span>
+      <strong id="playerCount">0</strong>
+    </div>
+    <div class="stat">
+      <span>TOTAL CHIPS</span>
+      <strong id="totalChips">0</strong>
+    </div>
+    <div class="stat">
+      <span>HANDS PLAYED</span>
+      <strong id="handsPlayed">0</strong>
+    </div>
+  </section>
+
+  <section class="pot">
+    <span>CURRENT POT</span>
+    <strong id="pot">0</strong>
+    <span>CHIPS</span>
+  </section>
+
+  <section class="panel">
+    <h2>PLAYER TABLE</h2>
+    <div class="players" id="players"></div>
+  </section>
+
+  <section class="panel">
+    <h2>BETTING CONTROLS</h2>
+    <div class="muted" style="margin-bottom:12px">
+      Select a player, enter the number of chips, and choose an action.
+    </div>
+
+    <label class="muted">Select player</label>
+    <select id="selectedPlayer" onchange="renderPlayers()"></select>
+
+    <div style="margin-top:12px">
+      <label class="muted">Amount of chips</label>
+      <input type="number" id="betAmount" min="1" placeholder="Enter chip amount">
+    </div>
+
+    <div class="action-grid" style="margin-top:12px">
+      <button onclick="bet('bet')">BET / RAISE</button>
+      <button onclick="bet('call')" class="secondary">CALL</button>
+      <button onclick="bet('check')" class="secondary">CHECK</button>
+      <button onclick="bet('fold')" class="danger">FOLD</button>
+    </div>
+    <p class="muted" id="betInfo" style="margin-top:12px"></p>
+  </section>
+
+  <section class="panel">
+    <h2>HAND MANAGEMENT</h2>
+    <div class="row">
+      <button onclick="nextRound()" class="gold">NEXT ROUND →</button>
+      <button onclick="newHand()" class="secondary">NEW HAND</button>
+    </div>
+    <p class="muted" id="roundInfo" style="margin-top:12px">
+      Advance when betting for the current round is complete.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>AWARD THE POT</h2>
+    <label class="muted">Select winner</label>
+    <select id="winner"></select>
+    <button style="width:100%;margin-top:10px" onclick="awardPot()">AWARD ENTIRE POT</button>
+
+    <div style="margin-top:18px;border-top:1px solid #405347;padding-top:15px">
+      <h3>Split the pot</h3>
+      <label class="muted">Choose players who share the pot equally</label>
+      <div id="splitPlayers"></div>
+      <button class="secondary" style="width:100%;margin-top:10px" onclick="splitPot()">SPLIT POT EQUALLY</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>CHIP LEADERBOARD</h2>
+    <div id="leaderboard"></div>
+  </section>
+
+  <section class="panel">
+    <h2>GAME HISTORY</h2>
+    <div class="history" id="history"></div>
+  </section>
+
+</div>
+</main>
+
+<footer>
+  POKER NIGHT CHIP TRACKER · PLAY WITH PHYSICAL CARDS
+</footer>
+
+<script>
+let players = [];
+let pot = 0;
+let currentBet = 0;
+let round = 0;
+let hands = 0;
+let history = [];
+let gameStarted = false;
+
+const rounds = {
+  "Texas Hold'em": ["Pre-Flop","Flop","Turn","River","Showdown"],
+  "5-Card Draw": ["Initial Deal","First Betting Round","Draw","Final Betting Round","Showdown"]
+};
+
+function addSetupPlayer(name="", amount=100) {
+  const div = document.createElement("div");
+  div.className = "player-input";
+
+  const n = document.createElement("input");
+  n.placeholder = "Player name";
+  n.value = name;
+
+  const a = document.createElement("input");
+  a.type = "number";
+  a.min = "1";
+  a.placeholder = "Buy-in";
+  a.value = amount;
+
+  const remove = document.createElement("button");
+  remove.textContent = "✕";
+  remove.className = "danger";
+  remove.onclick = () => div.remove();
+
+  div.append(n,a,remove);
+  document.getElementById("setupPlayers").append(div);
+}
+
+function log(message) {
+  const time = new Date().toLocaleTimeString([], {
+    hour:"2-digit",minute:"2-digit"
+  });
+  history.unshift({time,message});
+  renderHistory();
+}
+
+function renderHistory() {
+  document.getElementById("history").innerHTML =
+    history.map(h => `<div>${h.time} — ${escapeHTML(h.message)}</div>`).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function startGame() {
+  const entries = [...document.querySelectorAll("#setupPlayers .player-input")];
+  const names = [];
+  players = [];
+
+  for(const entry of entries) {
+    const name = entry.children[0].value.trim();
+    const chips = Number(entry.children[1].value);
+
+    if(!name || !Number.isSafeInteger(chips) || chips <= 0) {
+      alert("Every player needs a name and a positive whole-number chip buy-in.");
+      return;
+    }
+    if(names.includes(name.toLowerCase())) {
+      alert("Player names must be unique.");
+      return;
+    }
+    names.push(name.toLowerCase());
+    players.push({
+      name,
+      stack:chips,
+      contribution:0,
+      folded:false
+    });
+  }
+
+  if(players.length < 2) {
+    alert("You need at least two players.");
+    return;
+  }
+
+  pot = 0;
+  currentBet = 0;
+  round = 0;
+  hands = 0;
+  history = [];
+  gameStarted = true;
+
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("gameArea").classList.remove("hidden");
+  document.getElementById("gameTitle").textContent =
+    document.getElementById("game").value.toUpperCase();
+
+  log("Game started. Players bought in.");
+  render();
+}
+
+function selected() {
+  return players.find(p =>
+    p.name === document.getElementById("selectedPlayer").value
+  );
+}
+
+function render() {
+  renderPlayers();
+  renderStats();
+  renderSelectors();
+  renderLeaderboard();
+  document.getElementById("pot").textContent = pot.toLocaleString();
+  document.getElementById("roundName").textContent =
+    rounds[document.getElementById("game").value][round];
+
+  document.getElementById("betInfo").textContent =
+    "Current highest bet this round: " + currentBet +
+    " chips. Bets are tracked separately for each player.";
+}
+
+function renderStats() {
+  document.getElementById("playerCount").textContent =
+    players.filter(p => !p.folded).length;
+  document.getElementById("totalChips").textContent =
+    players.reduce((sum,p) => sum+p.stack,0).toLocaleString();
+  document.getElementById("handsPlayed").textContent = hands;
+}
+
+function renderPlayers() {
+  const container = document.getElementById("players");
+  if(!container) return;
+
+  const selectedName = document.getElementById("selectedPlayer").value;
+
+  container.innerHTML = players.map(p => `
+    <div class="player ${p.folded ? "folded":""}
+      ${p.name===selectedName ? "active":""}">
+      <h3>${escapeHTML(p.name)} ${p.folded ? "(Folded)":""}</h3>
+      <div class="balance">${p.stack.toLocaleString()}</div>
+      <div class="details">
+        Chips remaining<br>
+        Bet this round: ${p.contribution}<br>
+        Status: ${p.folded ? "Folded":p.stack===0 ? "All-in":"Playing"}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderSelectors() {
+  const active = players.filter(p => !p.folded && p.stack > 0);
+  const select = document.getElementById("selectedPlayer");
+  const old = select.value;
+
+  select.innerHTML = active.map(p =>
+    `<option value="${escapeHTML(p.name)}">${escapeHTML(p.name)}</option>`
+  ).join("");
+
+  if(active.some(p => p.name===old)) select.value=old;
+
+  const winner = document.getElementById("winner");
+  winner.innerHTML = players.filter(p => !p.folded).map(p =>
+    `<option value="${escapeHTML(p.name)}">${escapeHTML(p.name)}</option>`
+  ).join("");
+
+  document.getElementById("splitPlayers").innerHTML =
+    players.filter(p => !p.folded).map((p,i) => `
+      <label style="display:block;padding:6px">
+        <input type="checkbox" value="${escapeHTML(p.name)}"
+          style="width:auto" class="splitCheck">
+        ${escapeHTML(p.name)}
+      </label>
+    `).join("");
+}
+
+function bet(action) {
+  const p = selected();
+  if(!p) return alert("Select a player.");
+
+  if(p.folded || p.stack <= 0) return alert("This player cannot bet.");
+
+  if(players.filter(x => !x.folded).length === 1)
+    return alert("Only one player remains. Award the pot.");
+
+  let amount = Number(document.getElementById("betAmount").value) || 0;
+
+  if(action === "fold") {
+    p.folded = true;
+    log(p.name+" folded.");
+    document.getElementById("betAmount").value="";
+    render();
+    return;
+  }
+
+  if(action === "check") {
+    if(p.contribution !== currentBet)
+      return alert("You cannot check while facing a bet. Call, raise, or fold.");
+    log(p.name+" checked.");
+    render();
+    return;
+  }
+
+  if(action === "call") {
+    amount = Math.min(currentBet-p.contribution,p.stack);
+    if(amount <= 0) return alert("Nothing to call. You can check instead.");
+  }
+
+  if(action === "bet") {
+    if(amount <= 0) return alert("Enter a valid bet amount.");
+    if(amount > p.stack) return alert("Not enough chips. Enter a smaller amount.");
+    if(p.contribution + amount <= currentBet)
+      return alert("A raise must put your total round contribution above the current bet.");
+  }
+
+  if(!Number.isSafeInteger(amount) || amount <= 0)
+    return alert("Use a positive whole number of chips.");
+
+  if(amount > p.stack) return alert("Not enough chips.");
+
+  p.stack -= amount;
+  p.contribution += amount;
+  pot += amount;
+
+  if(p.contribution > currentBet) currentBet = p.contribution;
+
+  log(p.name+" "+(action==="call"?"called":action==="bet"?"bet/raised":"bet")+" "+amount+" chips.");
+
+  document.getElementById("betAmount").value="";
+  render();
+}
+
+function nextRound() {
+  if(round >= rounds[document.getElementById("game").value].length-1) {
+    alert("This is the final round. Award the pot or start a new hand.");
+    return;
+  }
+
+  round++;
+  currentBet = 0;
+  players.forEach(p => p.contribution=0);
+
+  log("Advanced to "+rounds[document.getElementById("game").value][round]+".");
+  render();
+}
+
+function awardPot() {
+  if(pot <= 0) return alert("There are no chips in the pot.");
+
+  const winner = players.find(p =>
+    p.name === document.getElementById("winner").value && !p.folded
+  );
+  if(!winner) return alert("Select a valid winner.");
+
+  winner.stack += pot;
+  log(winner.name+" won "+pot+" chips!");
+  finishHand();
+}
+
+function splitPot() {
+  if(pot <= 0) return alert("The pot is empty.");
+
+  const names = [...document.querySelectorAll(".splitCheck:checked")]
+    .map(c => c.value);
+
+  const winners = players.filter(p => names.includes(p.name) && !p.folded);
+
+  if(winners.length < 2)
+    return alert("Select at least two players to split the pot.");
+
+  const share = Math.floor(pot / winners.length);
+  const remainder = pot % winners.length;
+
+  winners.forEach((p,i) => p.stack += share+(i<remainder?1:0));
+
+  log("Pot of "+pot+" split between "+winners.map(p=>p.name).join(", ")+".");
+  finishHand();
+}
+
+function finishHand() {
+  pot = 0;
+  currentBet = 0;
+  hands++;
+
+  players.forEach(p => {
+    p.contribution=0;
+    p.folded=false;
+  });
+
+  round=0;
+  render();
+}
+
+function newHand() {
+  if(pot > 0) {
+    if(!confirm("There are chips in the pot. Start a new hand and return unawarded contributions to their owners?")) return;
+    players.forEach(p => {
+      p.stack += p.contribution;
+      p.contribution=0;
+    });
+    pot=0;
+  }
+
+  currentBet=0;
+  players.forEach(p => {
+    p.folded=false;
+    p.contribution=0;
+  });
+  round=0;
+  hands++;
+
+  log("New hand started.");
+  render();
+}
+
+function renderLeaderboard() {
+  const sorted = [...players].sort((a,b)=>b.stack-a.stack);
+  document.getElementById("leaderboard").innerHTML =
+    sorted.map((p,i)=>`
+      <div class="leader">
+        <span>${i+1}. ${escapeHTML(p.name)}</span>
+        <strong>${p.stack.toLocaleString()} chips</strong>
+      </div>
+    `).join("");
+}
+
+function newGame() {
+  if(!confirm("Start a completely new game? All current chip balances will be cleared.")) return;
+  document.getElementById("gameArea").classList.add("hidden");
+  document.getElementById("setup").classList.remove("hidden");
+  players=[];
+  pot=0;
+  currentBet=0;
+  round=0;
+  hands=0;
+  history=[];
+  document.getElementById("setupPlayers").innerHTML="";
+  addSetupPlayer();
+  addSetupPlayer();
+}
+
+addSetupPlayer("Player 1",100);
+addSetupPlayer("Player 2",100);
+addSetupPlayer("Player 3",100);
+</script>
+</body>
+</html>
